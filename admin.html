@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Modifica recap</title>
+<style>
+body{max-width:460px;margin:auto;padding:20px;background:#3d0d17;color:#f9d9bf;font:16px system-ui}
+label{display:block;margin-top:14px}
+input,textarea,button{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:0;font:inherit;margin-top:4px}
+button{background:#f9d9bf;color:#3d0d17;font-weight:700;margin-top:22px}
+</style>
+</head>
+<body>
+<h1>Modifica il recap</h1>
+<p>Compila solo quello che vuoi cambiare.</p>
+<label id="chiave">Chiave GitHub (solo la prima volta)<input id="token" type="password"></label>
+<label>Lettera<textarea id="lettera" rows="10"></textarea></label>
+<label>Frase iniziale<textarea id="intro"></textarea></label>
+<label>Testo “A voi”<textarea id="avoi"></textarea></label>
+<label>Titolo del video<input id="titoloVideo"></label>
+<div id="campi"></div>
+<label>Nuovo video (MP4, max 25 MB)<input id="video" type="file" accept="video/mp4"></label>
+<button id="salva">Salva</button>
+<p id="stato" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+const gruppi = {foto:['Frase foto 1','Frase foto 2','Frase foto 3'], recap:['Amici da','Il ricordo top','Frase dell’anno','La nostra canzone'], regali:['Regalo 1','Regalo 2','Regalo 3','Regalo 4']};
+for (const g in gruppi) gruppi[g].forEach((nome,k) => $('campi').insertAdjacentHTML('beforeend', `<label>${nome}<input id="${g}${k}"></label>`));
+for (let k = 1; k <= 3; k++) $('campi').insertAdjacentHTML('beforeend', `<label>Nuova foto ${k}<input id="file${k}" type="file" accept="image/*"></label>`);
+fetch('testi.json', {cache:'no-store'}).then(r => r.json()).then(t => {
+  for (const k of ['lettera','intro','avoi','titoloVideo']) $(k).value = t[k] || '';
+  for (const g in gruppi) (t[g] || []).forEach((v,k) => $(g+k).value = v);
+}).catch(() => {});
+
+try { const k = localStorage.getItem('chiave'); if (k) { $('token').value = k; $('chiave').hidden = true; } } catch (e) {}
+
+async function carica(percorso, contenuto){
+  const url = `https://api.github.com/repos/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/contents/${percorso}`;
+  const headers = {Authorization:'Bearer ' + $('token').value.trim(), Accept:'application/vnd.github+json'};
+  const vecchio = await fetch(url, {headers, cache:'no-store'});
+  if (!vecchio.ok && vecchio.status !== 404) throw Error(vecchio.status);
+  const sha = vecchio.ok ? (await vecchio.json()).sha : undefined;
+  const r = await fetch(url, {method:'PUT', headers, body:JSON.stringify({message:'Aggiorna ' + percorso, content:contenuto, sha})});
+  if (!r.ok) throw Error(r.status);
+}
+// rimpicciolisce la foto e toglie i dati di posizione
+async function riduci(file){
+  const img = await createImageBitmap(file), s = Math.min(1, 1200/Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = img.width*s; c.height = img.height*s;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .85).split(',')[1];
+}
+$('salva').onclick = async () => {
+  $('salva').disabled = true; $('stato').textContent = 'Salvo…';
+  try {
+    const t = {};
+    for (const k of ['lettera','intro','avoi','titoloVideo']) t[k] = $(k).value.trim();
+    for (const g in gruppi) t[g] = gruppi[g].map((_,k) => $(g+k).value.trim());
+    await carica('testi.json', btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(t)))));
+    for (let k = 1; k <= 3; k++) {
+      const f = $('file'+k).files[0];
+      if (f) await carica(`foto/${k}.jpg`, await riduci(f));
+    }
+    const v = $('video').files[0];
+    if (v) {
+      if (v.size > 25e6) throw Error('video troppo grande');
+      const dati = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(v); });
+      await carica('video/1.mp4', dati);
+    }
+    try { localStorage.setItem('chiave', $('token').value.trim()); } catch (e) {}
+    $('stato').textContent = 'Salvato! Il sito si aggiorna tra un paio di minuti.';
+  } catch (e) {
+    $('stato').textContent = 'Non salvato (errore ' + e.message + '). Controlla la chiave.';
+    $('chiave').hidden = false;
+  }
+  $('salva').disabled = false;
+};
+</script>
+</body>
+</html>

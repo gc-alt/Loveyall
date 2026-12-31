@@ -49,13 +49,14 @@ const recap = [['Amici da','sempre, my loves <3'],['Il ricordo top','il big pigi
 const foto = [['foto/1.jpg','Qui si rideva troppo'],['foto/2.jpg','Il piano era un altro'],['foto/3.jpg','La squadra al completo']];
 const regali = ['Un pigiama party','Una serata a Bitritto','Un’uscita a Bari tutti insieme','Qualche balletto'];
 const testi = {intro:"Niente messaggio inoltrato quest’anno. Toccate la stella.", avoi:"Un anno di caffè lunghi, vocali infiniti e battute che capiamo solo noi.", titoloVideo:'Una delle tante esperienze'};
+const adesso = Date.now(); // evita le vecchie foto salvate dal browser
 const titolo = t => `<h1>${t}</h1>`;
 const pagine = [
   () => '<div class="stella">✦</div><h1 class="cover"><span>recap</span><span>2026</span></h1><svg class="ricciolo" viewBox="0 0 200 40"><path d="M10 22C50 45 120 0 160 14S180 40 155 30S165 5 192 10"/></svg><p class="firma">made with ❤️ by Gianfranco</p><p>' + testi.intro + '</p>',
   () => titolo('A voi') + '<p>' + testi.avoi + '</p>',
   () => titolo('Il nostro recap') + '<div class="griglia">' + recap.map((r,k) => `<div class="box" style="animation-delay:${.4+k*.25}s">${r[0]}<b>${r[1]}</b></div>`).join('') + '</div>',
-  ...foto.map((f,k) => () => titolo('Momenti') + `<div class="polaroid"><div class="foto">${k+1}<img src="${f[0]}" alt="" onerror="this.remove()"></div>${f[1]}</div>`),
-  () => titolo(testi.titoloVideo) + '<div class="polaroid" style="width:fit-content"><video src="video/1.mp4" controls playsinline preload="metadata" style="display:block;height:50vh;aspect-ratio:9/16;max-width:100%;object-fit:contain;margin-bottom:8px"></video>Premi play ♥</div>',
+  ...foto.map((f,k) => () => titolo('Momenti') + `<div class="polaroid"><div class="foto">${k+1}<img src="${f[0]}?v=${adesso}" alt="" onerror="this.remove()"></div>${f[1]}</div>`),
+  () => titolo(testi.titoloVideo) + '<div class="polaroid" style="width:fit-content"><video src="video/1.mp4?v=' + adesso + '" controls playsinline preload="metadata" style="display:block;height:50vh;aspect-ratio:9/16;max-width:100%;object-fit:contain;margin-bottom:8px"></video>Premi play ♥</div>',
   () => titolo('Regali') + '<p>Toccate i riquadri</p><div class="griglia">' + [...'2027'].map((n,k) => `<button class="tile" data-k="${k}" style="animation-delay:${.4+k*.2}s">${n}</button>`).join('') + '</div>',
   () => titolo('Per voi') + `<p class="lettera">${lettera}</p>`
 ];
